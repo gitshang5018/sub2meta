@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sub2Meta - Clash 订阅转换器</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --success: #10b981;
+      --danger: #ef4444;
+      --border: #334155;
+      --radius: 12px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 20px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 800px;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 32px;
+    }
+
+    header h1 {
+      font-size: 2rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, var(--primary), #a855f7);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    header p {
+      color: var(--muted);
+      margin-top: 8px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      margin-bottom: 20px;
+    }
+
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.875rem;
+      font-weight: 500;
+      margin-bottom: 6px;
+      color: var(--muted);
+    }
+
+    input[type="text"],
+    input[type="url"],
+    textarea {
+      width: 100%;
+      padding: 12px 14px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 0.95rem;
+      font-family: inherit;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    input:focus,
+    textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+    }
+
+    textarea {
+      min-height: 160px;
+      resize: vertical;
+    }
+
+    .hint {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .divider {
+      display: flex;
+      align-items: center;
+      margin: 20px 0;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    .divider::before,
+    .divider::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    .divider span {
+      padding: 0 12px;
+    }
+
+    .actions {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      flex: 1;
+      min-width: 120px;
+      padding: 12px 20px;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      background: var(--border);
+      color: var(--text);
+    }
+
+    .btn-secondary:hover {
+      background: #475569;
+    }
+
+    .result {
+      display: none;
+      margin-top: 20px;
+    }
+
+    .result.show {
+      display: block;
+    }
+
+    .result-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .result-header h3 {
+      font-size: 1rem;
+      font-weight: 600;
+    }
+
+    .badge {
+      font-size: 0.75rem;
+      padding: 4px 10px;
+      border-radius: 20px;
+      background: rgba(16, 185, 129, 0.15);
+      color: var(--success);
+      font-weight: 600;
+    }
+
+    pre {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px;
+      overflow-x: auto;
+      font-size: 0.85rem;
+      line-height: 1.6;
+      max-height: 400px;
+      overflow-y: auto;
+    }
+
+    code {
+      font-family: "JetBrains Mono", "Fira Code", Consolas, monospace;
+      color: var(--text);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(100px);
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 12px 24px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      opacity: 0;
+      transition: all 0.3s;
+      z-index: 100;
+      pointer-events: none;
+    }
+
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+
+    .toast.success { border-color: var(--success); color: var(--success); }
+    .toast.error { border-color: var(--danger); color: var(--danger); }
+
+    .features {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .feature {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .feature strong {
+      display: block;
+      color: var(--text);
+      font-size: 0.9rem;
+      margin-bottom: 4px;
+    }
+
+    footer {
+      margin-top: 32px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.8rem;
+    }
+
+    @media (max-width: 480px) {
+      header h1 { font-size: 1.5rem; }
+      .btn { flex: 1 1 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Sub2Meta</h1>
+      <p>Clash / Clash.Meta (Mihomo) 订阅转换器 — 纯前端解析，隐私安全</p>
+    </header>
+
+    <div class="card">
+      <div class="form-group">
+        <label for="subUrl">订阅链接（可选）</label>
+        <input type="url" id="subUrl" placeholder="https://example.com/subscribe?token=xxx" />
+        <p class="hint">如果填写了订阅链接，将自动获取并解析内容</p>
+      </div>
+
+      <div class="divider"><span>或</span></div>
+
+      <div class="form-group">
+        <label for="subContent">订阅内容 / 节点分享链接</label>
+        <textarea id="subContent" placeholder="vmess://...&#10;trojan://...&#10;vless://...&#10;ss://...&#10;ssr://...&#10;hysteria://...&#10;hysteria2://..."></textarea>
+        <p class="hint">支持粘贴 Base64 订阅内容或单个/多个节点分享链接（每行一个）</p>
+      </div>
+
+      <div class="actions">
+        <button class="btn btn-primary" id="btnConvert" onclick="doConvert()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          生成 Clash 配置
+        </button>
+        <button class="btn btn-secondary" id="btnParse" onclick="doParse()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+          仅解析节点
+        </button>
+      </div>
+
+      <div class="result" id="resultArea">
+        <div class="result-header">
+          <h3 id="resultTitle">结果</h3>
+          <span class="badge" id="nodeCount">0 个节点</span>
+        </div>
+        <pre><code id="resultContent"></code></pre>
+        <div class="actions" style="margin-top:12px">
+          <button class="btn btn-secondary" onclick="copyResult()">复制结果</button>
+          <button class="btn btn-secondary" onclick="downloadResult()">下载 YAML</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 style="font-size:1rem;margin-bottom:12px">支持的协议</h3>
+      <div class="features">
+        <div class="feature"><strong>SS</strong>Shadowsocks</div>
+        <div class="feature"><strong>SSR</strong>ShadowsocksR</div>
+        <div class="feature"><strong>VMess</strong>V2Ray</div>
+        <div class="feature"><strong>Trojan</strong>Trojan-GFW</div>
+        <div class="feature"><strong>VLESS</strong>Xray</div>
+        <div class="feature"><strong>Hysteria</strong>QUIC</div>
+        <div class="feature"><strong>Hysteria2</strong>Hy2</div>
+        <div class="feature"><strong>Base64</strong>订阅解析</div>
+      </div>
+    </div>
+
+    <footer>
+      <p>前后端合一，纯 JavaScript 实现，部署于 Cloudflare Pages</p>
+    </footer>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // ====== 前端解析器（与后端逻辑一致，支持纯前端解析）======
+
+    function b64Decode(str) {
+      try {
+        const padding = '='.repeat((4 - (str.length % 4)) % 4);
+        const base64 = str.replace(/-/g, '+').replace(/_/g, '/') + padding;
+        return decodeURIComponent(
+          atob(base64)
+            .split('')
+            .map(c => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
+            .join('')
+        );
+      } catch (e) {
+        try { return atob(str); } catch { return str; }
+      }
+    }
+
+    function parseUrlParams(url) {
+      const params = {};
+      const idx = url.indexOf('?');
+      if (idx === -1) return params;
+      let search = url.slice(idx + 1);
+      const hashIdx = search.indexOf('#');
+      if (hashIdx !== -1) search = search.slice(0, hashIdx);
+      for (const part of search.split('&')) {
+        const [k, v] = part.split('=');
+        if (k) params[decodeURIComponent(k)] = v ? decodeURIComponent(v) : '';
+      }
+      return params;
+    }
+
+    function isBase64(str) {
+      if (!str || str.length < 4) return false;
+      return /^[A-Za-z0-9+/\-_]*={0,2}$/.test(str) && str.length % 4 === 0;
+    }
+
+    function safeDecode(uri) {
+      try { return decodeURIComponent(uri); } catch { return uri; }
+    }
+
+    function parseSS(link) {
+      try {
+        const url = new URL(link);
+        const params = parseUrlParams(link);
+        let name = safeDecode(url.hash.slice(1)) || 'SS Node';
+        let server = url.hostname;
+        let port = parseInt(url.port, 10);
+        let method, password;
+        const userInfo = url.username;
+        if (userInfo.includes(':')) {
+          method = userInfo;
+          password = url.password;
+        } else {
+          const decoded = b64Decode(userInfo);
+          const idx = decoded.indexOf(':');
+          if (idx > -1) { method = decoded.slice(0, idx); password = decoded.slice(idx + 1); }
+          else return null;
+        }
+        if (!server || !port || !method || !password) return null;
+        return { name, type: 'ss', server, port, cipher: method, password, udp: true };
+      } catch { return null; }
+    }
+
+    function parseSSR(link) {
+      try {
+        const body = link.slice(6);
+        const decoded = b64Decode(body);
+        const qIdx = decoded.indexOf('/?');
+        const mainPart = qIdx > -1 ? decoded.slice(0, qIdx) : decoded;
+        const params = qIdx > -1 ? parseUrlParams(decoded.slice(qIdx)) : {};
+        const parts = mainPart.split(':');
+        if (parts.length < 6) return null;
+        const server = parts[0];
+        const port = parseInt(parts[1], 10);
+        const method = parts[3];
+        const obfs = parts[4];
+        const password = b64Decode(parts[5]);
+        const name = b64Decode(params.remarks || '') || 'SSR Node';
+        const obfsparam = b64Decode(params.obfsparam || '');
+        if (!server || !port || !method || !password) return null;
+        const node = { name, type: 'ss', server, port, cipher: method, password, udp: true };
+        if (obfs && obfs !== 'plain') {
+          node.plugin = 'obfs';
+          node['plugin-opts'] = { mode: obfs === 'tls1.2_ticket_auth' ? 'tls' : 'http', host: obfsparam || '' };
+        }
+        return node;
+      } catch { return null; }
+    }
+
+    function parseVmess(link) {
+      try {
+        const body = link.slice(8);
+        const obj = JSON.parse(b64Decode(body));
+        const node = {
+          name: obj.ps || obj.remark || 'VMess Node',
+          type: 'vmess',
+          server: obj.add || obj.host || '',
+          port: parseInt(obj.port, 10),
+          uuid: obj.id || obj.uuid || '',
+          alterId: parseInt(obj.aid || obj.alterId || 0, 10),
+          cipher: obj.scy || obj.cipher || 'auto',
+          tls: obj.tls === 'tls' || obj.tls === true || obj.sni ? true : false,
+          'skip-cert-verify': obj.verify_cert === false || obj.allowInsecure === true ? true : false,
+          servername: obj.sni || obj.host || undefined,
+          udp: true
+        };
+        const net = obj.net || obj.network || 'tcp';
+        if (net === 'ws' || net === 'websocket') {
+          node.network = 'ws';
+          node['ws-opts'] = { path: obj.path || '/', headers: { Host: obj.host || obj.add || '' } };
+        } else if (net === 'h2') {
+          node.network = 'h2';
+          node['h2-opts'] = { path: obj.path || '/', host: obj.host ? [obj.host] : [obj.add] };
+        } else if (net === 'grpc') {
+          node.network = 'grpc';
+          node['grpc-opts'] = { 'grpc-service-name': obj.path || obj.serviceName || '' };
+        } else if (net === 'xhttp') {
+          node.network = 'xhttp';
+          node['xhttp-opts'] = {
+            mode: obj.mode || 'auto',
+            path: obj.path || '/',
+            headers: { Host: obj.host || obj.add || '' }
+          };
+        }
+        if (!node.server || !node.port || !node.uuid) return null;
+        return node;
+      } catch { return null; }
+    }
+
+    function parseTrojan(link) {
+      try {
+        const url = new URL(link);
+        const params = parseUrlParams(link);
+        const name = safeDecode(url.hash.slice(1)) || 'Trojan Node';
+        const node = {
+          name, type: 'trojan', server: url.hostname,
+          port: parseInt(url.port, 10) || 443,
+          password: decodeURIComponent(url.username || url.password || ''),
+          sni: params.sni || params.peer || undefined,
+          'skip-cert-verify': params.allowInsecure === '1' || params.allowInsecure === 'true' ? true : false,
+          udp: true
+        };
+        if (params.type === 'ws' || params.type === 'websocket') {
+          node.network = 'ws';
+          node['ws-opts'] = { path: params.path || '/', headers: { Host: params.host || params.sni || node.server } };
+        } else if (params.type === 'grpc') {
+          node.network = 'grpc';
+          node['grpc-opts'] = { 'grpc-service-name': params.serviceName || params.path || '' };
+        } else if (params.type === 'xhttp') {
+          node.network = 'xhttp';
+          node['xhttp-opts'] = {
+            mode: params.mode || 'auto',
+            path: params.path || '/',
+            headers: { Host: params.host || params.sni || node.server }
+          };
+        }
+        if (!node.server || !node.port || !node.password) return null;
+        return node;
+      } catch { return null; }
+    }
+
+    function parseVless(link) {
+      try {
+        const url = new URL(link);
+        const params = parseUrlParams(link);
+        const name = safeDecode(url.hash.slice(1)) || 'VLESS Node';
+        const node = {
+          name, type: 'vless', server: url.hostname,
+          port: parseInt(url.port, 10) || 443,
+          uuid: decodeURIComponent(url.username || ''),
+          tls: params.security === 'tls' || params.security === 'xtls' || params.tls === 'true' ? true : false,
+          'skip-cert-verify': params.allowInsecure === '1' || params.allowInsecure === 'true' ? true : false,
+          servername: params.sni || params.peer || undefined,
+          udp: true
+        };
+        const netType = params.type || 'tcp';
+        if (netType === 'ws' || netType === 'websocket') {
+          node.network = 'ws';
+          node['ws-opts'] = { path: params.path || '/', headers: { Host: params.host || params.sni || node.server } };
+        } else if (netType === 'grpc') {
+          node.network = 'grpc';
+          node['grpc-opts'] = { 'grpc-service-name': params.serviceName || params.path || '' };
+        } else if (netType === 'h2') {
+          node.network = 'h2';
+          node['h2-opts'] = { path: params.path || '/', host: params.host ? [params.host] : [node.server] };
+        } else if (netType === 'xhttp') {
+          node.network = 'xhttp';
+          node['xhttp-opts'] = {
+            mode: params.mode || 'auto',
+            path: params.path || '/',
+            headers: { Host: params.host || params.sni || node.server }
+          };
+        }
+        if (params.flow) node.flow = params.flow;
+        if (!node.server || !node.port || !node.uuid) return null;
+        return node;
+      } catch { return null; }
+    }
+
+    function parseHysteria(link) {
+      try {
+        const url = new URL(link);
+        const params = parseUrlParams(link);
+        const name = safeDecode(url.hash.slice(1)) || 'Hysteria Node';
+        const node = {
+          name, type: 'hysteria', server: url.hostname,
+          port: parseInt(url.port, 10) || 443,
+          auth_str: params.auth || params.password || undefined,
+          obfs: params.obfsParam || undefined,
+          protocol: params.protocol || 'udp',
+          up: params.upmbps || params.up || '50',
+          down: params.downmbps || params.down || '100',
+          'skip-cert-verify': params.allowInsecure === '1' || params.allowInsecure === 'true' ? true : false,
+          sni: params.peer || params.sni || undefined,
+          udp: true
+        };
+        if (!node.server || !node.port) return null;
+        return node;
+      } catch { return null; }
+    }
+
+    function parseHysteria2(link) {
+      try {
+        const clean = link.replace(/^hy2:\/\//, 'hysteria2://');
+        const url = new URL(clean);
+        const params = parseUrlParams(clean);
+        const name = safeDecode(url.hash.slice(1)) || 'Hysteria2 Node';
+        const node = {
+          name, type: 'hysteria2', server: url.hostname,
+          port: parseInt(url.port, 10) || 443,
+          password: decodeURIComponent(url.username || url.password || ''),
+          'skip-cert-verify': params.allowInsecure === '1' || params.allowInsecure === 'true' ? true : false,
+          sni: params.sni || params.peer || undefined,
+          udp: true
+        };
+        if (params.obfs && params.obfs !== 'none') {
+          node.obfs = params.obfs;
+          if (params['obfs-password']) node['obfs-password'] = params['obfs-password'];
+        }
+        if (!node.server || !node.port || !node.password) return null;
+        return node;
+      } catch { return null; }
+    }
+
+    function parseLink(link) {
+      link = link.trim();
+      if (!link) return null;
+      if (link.startsWith('ss://')) return parseSS(link);
+      if (link.startsWith('ssr://')) return parseSSR(link);
+      if (link.startsWith('vmess://')) return parseVmess(link);
+      if (link.startsWith('trojan://')) return parseTrojan(link);
+      if (link.startsWith('vless://')) return parseVless(link);
+      if (link.startsWith('hysteria://')) return parseHysteria(link);
+      if (link.startsWith('hysteria2://') || link.startsWith('hy2://')) return parseHysteria2(link);
+      return null;
+    }
+
+    function parseSubscription(content) {
+      const nodes = [];
+      let text = content.trim();
+      if (isBase64(text)) {
+        try { text = b64Decode(text); } catch {}
+      }
+      const lines = text.split(/\r?\n/).filter(l => l.trim());
+      for (const line of lines) {
+        const trimmed = line.trim();
+        if (!trimmed) continue;
+        let link = trimmed;
+        if (isBase64(trimmed) && !trimmed.includes('://')) {
+          try { link = b64Decode(trimmed); } catch {}
+        }
+        if (isBase64(trimmed) && !trimmed.includes('://')) {
+          try {
+            const decoded = b64Decode(trimmed);
+            if (decoded.includes('://')) {
+              const innerLines = decoded.split(/\r?\n/).filter(l => l.trim());
+              for (const inner of innerLines) {
+                const node = parseLink(inner.trim());
+                if (node) nodes.push(node);
+              }
+              continue;
+            }
+          } catch {}
+        }
+        const node = parseLink(link);
+        if (node) nodes.push(node);
+      }
+      return nodes;
+    }
+
+    function generateYAML(nodes) {
+      let yaml = '# Clash 配置文件\n# Generated by Sub2Meta\n\n';
+      yaml += 'mixed-port: 7890\nallow-lan: true\nbind-address: "*"\nmode: rule\nlog-level: info\n';
+      yaml += 'external-controller: 127.0.0.1:9090\ntcp-concurrent: true\nenable-process: true\nfind-process-mode: strict\n';
+
+      yaml += 'dns:\n  enable: true\n  listen: 0.0.0.0:1053\n  ipv6: true\n';
+      yaml += '  default-nameserver:\n    - 223.5.5.5\n    - 119.29.29.29\n';
+      yaml += '  enhanced-mode: fake-ip\n  fake-ip-range: 198.18.0.1/16\n  use-hosts: true\n';
+      yaml += '  nameserver:\n    - https://doh.pub/dns-query\n    - https://dns.alidns.com/dns-query\n';
+      yaml += '  fallback:\n    - https://1.1.1.1/dns-query\n    - tls://8.8.8.8:853\n';
+      yaml += '  fallback-filter:\n    geoip: true\n    geoip-code: CN\n    geosite:\n      - gfw\n';
+      yaml += '    ipcidr:\n      - 240.0.0.0/4\n\n';
+
+      yaml += 'tun:\n  enable: true\n  stack: system\n  dns-hijack:\n    - "any:53"\n';
+      yaml += '  auto-route: true\n  auto-detect-interface: true\n\n';
+
+      yaml += 'proxies:\n';
+      if (nodes.length === 0) {
+        yaml += '  - name: "DIRECT"\n    type: direct\n    udp: true\n';
+      }
+      for (const node of nodes) {
+        yaml += '  - name: "' + (node.name || 'Node').replace(/"/g, '\\"') + '"\n';
+        yaml += '    type: ' + node.type + '\n';
+        yaml += '    server: ' + node.server + '\n';
+        yaml += '    port: ' + node.port + '\n';
+        if (node.uuid) yaml += '    uuid: ' + node.uuid + '\n';
+        if (node.password !== undefined) yaml += '    password: "' + String(node.password).replace(/"/g, '\\"') + '"\n';
+        if (node.cipher) yaml += '    cipher: ' + node.cipher + '\n';
+        if (node.alterId !== undefined) yaml += '    alterId: ' + node.alterId + '\n';
+        if (node.tls !== undefined) yaml += '    tls: ' + node.tls + '\n';
+        if (node.sni !== undefined) yaml += '    sni: ' + node.sni + '\n';
+        if (node.servername !== undefined) yaml += '    servername: ' + node.servername + '\n';
+        if (node['skip-cert-verify'] !== undefined) yaml += '    skip-cert-verify: ' + node['skip-cert-verify'] + '\n';
+        if (node.network) yaml += '    network: ' + node.network + '\n';
+        if (node['ws-opts']) {
+          yaml += '    ws-opts:\n      path: "' + (node['ws-opts'].path || '/').replace(/"/g, '\\"') + '"\n';
+          if (node['ws-opts'].headers) {
+            yaml += '      headers:\n';
+            for (const [k, v] of Object.entries(node['ws-opts'].headers)) yaml += '        ' + k + ': ' + v + '\n';
+          }
+        }
+        if (node['h2-opts']) {
+          yaml += '    h2-opts:\n      host:\n';
+          for (const h of node['h2-opts'].host || []) yaml += '        - ' + h + '\n';
+          yaml += '      path: "' + (node['h2-opts'].path || '/').replace(/"/g, '\\"') + '"\n';
+        }
+        if (node['grpc-opts']) yaml += '    grpc-opts:\n      grpc-service-name: "' + (node['grpc-opts']['grpc-service-name'] || '').replace(/"/g, '\\"') + '"\n';
+        if (node['xhttp-opts']) {
+          yaml += '    xhttp-opts:\n';
+          yaml += '      mode: ' + (node['xhttp-opts'].mode || 'auto') + '\n';
+          yaml += '      path: "' + (node['xhttp-opts'].path || '/').replace(/"/g, '\\"') + '"\n';
+          if (node['xhttp-opts'].headers) {
+            yaml += '      headers:\n';
+            for (const [k, v] of Object.entries(node['xhttp-opts'].headers)) yaml += '        ' + k + ': ' + v + '\n';
+          }
+        }
+        if (node.plugin) yaml += '    plugin: ' + node.plugin + '\n';
+        if (node['plugin-opts']) {
+          yaml += '    plugin-opts:\n';
+          for (const [k, v] of Object.entries(node['plugin-opts'])) {
+            yaml += typeof v === 'string' ? '      ' + k + ': "' + v.replace(/"/g, '\\"') + '"\n' : '      ' + k + ': ' + v + '\n';
+          }
+        }
+        if (node.flow) yaml += '    flow: ' + node.flow + '\n';
+        if (node.auth_str) yaml += '    auth_str: "' + String(node.auth_str).replace(/"/g, '\\"') + '"\n';
+        if (node.obfs) yaml += '    obfs: "' + String(node.obfs).replace(/"/g, '\\"') + '"\n';
+        if (node['obfs-password']) yaml += '    obfs-password: "' + String(node['obfs-password']).replace(/"/g, '\\"') + '"\n';
+        if (node.protocol) yaml += '    protocol: ' + node.protocol + '\n';
+        if (node.up) yaml += '    up: ' + node.up + '\n';
+        if (node.down) yaml += '    down: ' + node.down + '\n';
+        yaml += '    client-fingerprint: chrome\n';
+        yaml += '    udp: ' + (node.udp !== false ? 'true' : 'false') + '\n';
+      }
+
+      const nodeNames = nodes.length > 0 ? nodes.map(n => '"' + (n.name || 'Node').replace(/"/g, '\\"') + '"') : ['"DIRECT"'];
+
+      yaml += '\nproxy-groups:\n';
+      yaml += '  - name: "\u9009\u62e9\u8282\u70b9"\n    type: select\n    proxies:\n      - "\u81ea\u52a8\u9009\u62e9"\n      - "DIRECT"\n';
+      for (const name of nodeNames) yaml += '      - ' + name + '\n';
+
+      yaml += '  - name: "\u81ea\u52a8\u9009\u62e9"\n    type: url-test\n    url: "http://www.gstatic.com/generate_204"\n    interval: 300\n    tolerance: 50\n    proxies:\n';
+      for (const name of nodeNames) yaml += '      - ' + name + '\n';
+
+      yaml += '\nrule-providers:\n';
+      yaml += '  GoogleCNProxyIP:\n    type: http\n    behavior: classical\n';
+      yaml += '    url: "https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/Ruleset/GoogleCNProxyIP.list"\n';
+      yaml += '    path: ./ruleset/GoogleCNProxyIP.list\n    interval: 86400\n';
+      yaml += '  LocalAreaNetwork:\n    type: http\n    behavior: classical\n';
+      yaml += '    url: "https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/LocalAreaNetwork.list"\n';
+      yaml += '    path: ./ruleset/LocalAreaNetwork.list\n    interval: 86400\n';
+      yaml += '  UnBan:\n    type: http\n    behavior: classical\n';
+      yaml += '    url: "https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/UnBan.list"\n';
+      yaml += '    path: ./ruleset/UnBan.list\n    interval: 86400\n';
+      yaml += '  ChinaDomain:\n    type: http\n    behavior: classical\n';
+      yaml += '    url: "https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/ChinaDomain.list"\n';
+      yaml += '    path: ./ruleset/ChinaDomain.list\n    interval: 86400\n';
+      yaml += '  ChinaMedia:\n    type: http\n    behavior: classical\n';
+      yaml += '    url: "https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/ChinaMedia.list"\n';
+      yaml += '    path: ./ruleset/ChinaMedia.list\n    interval: 86400\n';
+      yaml += '  BanAD:\n    type: http\n    behavior: classical\n';
+      yaml += '    url: "https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/BanAD.list"\n';
+      yaml += '    path: ./ruleset/BanAD.list\n    interval: 86400\n';
+      yaml += '  BanProgramAD:\n    type: http\n    behavior: classical\n';
+      yaml += '    url: "https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/BanProgramAD.list"\n';
+      yaml += '    path: ./ruleset/BanProgramAD.list\n    interval: 86400\n';
+      yaml += '  ChinaCompanyIp:\n    type: http\n    behavior: classical\n';
+      yaml += '    url: "https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/ChinaCompanyIp.list"\n';
+      yaml += '    path: ./ruleset/ChinaCompanyIp.list\n    interval: 86400\n';
+      yaml += '  ChinaIp:\n    type: http\n    behavior: classical\n';
+      yaml += '    url: "https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/ChinaIp.list"\n';
+      yaml += '    path: ./ruleset/ChinaIp.list\n    interval: 86400\n';
+
+      yaml += '\nrules:\n';
+      yaml += '  - DOMAIN-SUFFIX,xn--ngstr-lra8j.com,\u9009\u62e9\u8282\u70b9\n';
+      yaml += '  - DOMAIN-SUFFIX,services.googleapis.cn,\u9009\u62e9\u8282\u70b9\n';
+      yaml += '  - RULE-SET,GoogleCNProxyIP,\u9009\u62e9\u8282\u70b9\n';
+      yaml += '  - RULE-SET,LocalAreaNetwork,DIRECT\n';
+      yaml += '  - RULE-SET,UnBan,DIRECT\n';
+      yaml += '  - RULE-SET,ChinaDomain,DIRECT\n';
+      yaml += '  - RULE-SET,ChinaMedia,DIRECT\n';
+      yaml += '  - RULE-SET,BanAD,REJECT\n';
+      yaml += '  - RULE-SET,BanProgramAD,REJECT\n';
+      yaml += '  - RULE-SET,ChinaCompanyIp,DIRECT\n';
+      yaml += '  - RULE-SET,ChinaIp,DIRECT\n';
+      yaml += '  - GEOIP,CN,DIRECT,no-resolve\n';
+      yaml += '  - MATCH,\u9009\u62e9\u8282\u70b9\n';
+      return yaml;
+    }
+
+    // ====== UI 交互 ======
+
+    let currentResult = '';
+    let currentType = '';
+
+    async function doConvert() {
+      const subUrl = document.getElementById('subUrl').value.trim();
+      const subContent = document.getElementById('subContent').value.trim();
+
+      if (!subUrl && !subContent) {
+        showToast('请输入订阅链接或订阅内容', 'error');
+        return;
+      }
+
+      const btn = document.getElementById('btnConvert');
+      btn.disabled = true;
+      btn.innerHTML = '转换中...';
+
+      let nodes = [];
+      if (subContent) {
+        nodes = parseSubscription(subContent);
+      }
+
+      try {
+        let yaml = '';
+        let backendOk = false;
+        let errMsg = '';
+
+        if (subContent) {
+          try {
+            const resp = await fetch('./convert', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ content: subContent })
+            });
+            if (resp.ok) {
+              yaml = await resp.text();
+              backendOk = true;
+            } else {
+              errMsg = 'HTTP ' + resp.status;
+              try { errMsg += ': ' + await resp.text(); } catch(e) {}
+            }
+          } catch (e) {
+            errMsg = e.message || String(e);
+          }
+        } else if (subUrl) {
+          try {
+            const resp = await fetch('./convert?url=' + encodeURIComponent(subUrl));
+            if (resp.ok) {
+              yaml = await resp.text();
+              backendOk = true;
+            } else {
+              errMsg = 'HTTP ' + resp.status;
+              try { errMsg += ': ' + await resp.text(); } catch(e) {}
+            }
+          } catch (e) {
+            errMsg = e.message || String(e);
+          }
+        }
+
+        if (!backendOk) {
+          // 后端不可用，回退到本地生成（基础规则，无远程规则集）
+          if (!subContent) {
+            showToast('本地模式需要粘贴订阅内容', 'error');
+            btn.disabled = false;
+            btn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> 生成 Clash 配置';
+            return;
+          }
+          yaml = generateYAML(nodes);
+          showToast('后端不可用(' + errMsg + ')，已回退到本地生成', 'success');
+        }
+
+        showResult('Clash 配置', yaml, nodes.length);
+        currentResult = yaml;
+        currentType = 'yaml';
+      } catch (err) {
+        showToast(err.message || '转换失败', 'error');
+      }
+
+      btn.disabled = false;
+      btn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> 生成 Clash 配置';
+    }
+
+    async function doParse() {
+      const subContent = document.getElementById('subContent').value.trim();
+      if (!subContent) {
+        showToast('请输入订阅内容', 'error');
+        return;
+      }
+
+      const btn = document.getElementById('btnParse');
+      btn.disabled = true;
+      btn.textContent = '解析中...';
+
+      try {
+        const nodes = parseSubscription(subContent);
+        const json = JSON.stringify({ count: nodes.length, nodes }, null, 2);
+        showResult('解析结果', json, nodes.length);
+        currentResult = json;
+        currentType = 'json';
+      } catch (err) {
+        showToast(err.message || '解析失败', 'error');
+      }
+
+      btn.disabled = false;
+      btn.textContent = '仅解析节点';
+    }
+
+    function showResult(title, content, count) {
+      document.getElementById('resultTitle').textContent = title;
+      document.getElementById('resultContent').textContent = content;
+      document.getElementById('nodeCount').textContent = count + ' 个节点';
+      document.getElementById('resultArea').classList.add('show');
+    }
+
+    function copyResult() {
+      if (!currentResult) return;
+      navigator.clipboard.writeText(currentResult).then(() => {
+        showToast('已复制到剪贴板', 'success');
+      }).catch(() => {
+        showToast('复制失败', 'error');
+      });
+    }
+
+    function downloadResult() {
+      if (!currentResult) return;
+      const blob = new Blob([currentResult], { type: 'text/yaml' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'sub2meta.yaml';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function showToast(msg, type) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.className = 'toast ' + (type || '');
+      requestAnimationFrame(() => toast.classList.add('show'));
+      setTimeout(() => toast.classList.remove('show'), 2500);
+    }
+  </script>
+</body>
+</html>
